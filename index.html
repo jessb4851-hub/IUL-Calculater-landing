@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tax-Free Wealth Calculator — See What Your Money Could Grow To</title>
+<meta name="description" content="Free calculator: see what your monthly savings could grow to with tax-free compounding — and how much you could lose to taxes without a strategy.">
+<style>
+  :root{
+    --navy:#0b1d33; --navy2:#102a49; --gold:#c9a24b; --gold-light:#e8c87e;
+    --ink:#eaf0f8; --muted:#9db0c7; --green:#4fc98a; --red:#e2795f;
+    --card:#122b4d; --radius:16px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--navy); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+
+  /* header */
+  header{padding:18px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+  .logo{font-weight:800;letter-spacing:.5px;font-size:1.05rem}
+  .logo span{color:var(--gold)}
+
+  /* hero */
+  .hero{text-align:center;padding:64px 0 40px}
+  .hero .eyebrow{display:inline-block;background:rgba(201,162,75,.12);color:var(--gold-light);
+    border:1px solid rgba(201,162,75,.35);padding:6px 14px;border-radius:999px;font-size:.8rem;
+    font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:20px}
+  h1{font-size:clamp(1.9rem,5vw,3.1rem);line-height:1.15;font-weight:800;max-width:800px;margin:0 auto}
+  h1 em{color:var(--gold);font-style:normal}
+  .hero p{color:var(--muted);max-width:620px;margin:18px auto 28px;font-size:1.1rem}
+  .btn{display:inline-block;background:linear-gradient(135deg,var(--gold),#b8912f);color:#1a1200;
+    font-weight:700;padding:15px 34px;border-radius:12px;text-decoration:none;font-size:1.05rem;
+    border:none;cursor:pointer;transition:transform .15s ease, box-shadow .15s ease;
+    box-shadow:0 8px 24px rgba(201,162,75,.25)}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(201,162,75,.35)}
+  .btn-ghost{background:transparent;color:var(--gold-light);border:1px solid rgba(201,162,75,.5);box-shadow:none}
+
+  /* calculator */
+  .calc-section{padding:30px 0 70px}
+  .calc-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:26px;align-items:start}
+  @media(max-width:840px){.calc-grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);padding:28px}
+  .card h2{font-size:1.25rem;margin-bottom:6px}
+  .card .sub{color:var(--muted);font-size:.92rem;margin-bottom:22px}
+  .field{margin-bottom:22px}
+  .field label{display:flex;justify-content:space-between;font-weight:600;font-size:.95rem;margin-bottom:10px}
+  .field label output{color:var(--gold-light);font-weight:800}
+  input[type=range]{width:100%;accent-color:var(--gold);height:6px;cursor:pointer}
+  .assume{background:rgba(255,255,255,.05);border-radius:10px;padding:12px 16px;font-size:.82rem;color:var(--muted)}
+
+  /* results */
+  .results{position:relative}
+  .big-number{font-size:clamp(2rem,6vw,2.9rem);font-weight:800;color:var(--gold-light);line-height:1.1}
+  .stat-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+  @media(max-width:480px){.stat-row{grid-template-columns:1fr}}
+  .stat{background:rgba(255,255,255,.05);border-radius:12px;padding:16px}
+  .stat .lbl{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+  .stat .val{font-size:1.35rem;font-weight:800}
+  .val.good{color:var(--green)} .val.bad{color:var(--red)}
+  #chart{width:100%;height:auto;margin-top:8px}
+
+  /* lock overlay */
+  .locked .blurrable{filter:blur(14px);pointer-events:none;user-select:none}
+  .gate{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+  .locked .gate{display:flex}
+  .gate-inner{background:var(--navy2);border:1px solid rgba(201,162,75,.4);border-radius:var(--radius);
+    padding:28px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
+  .gate-inner h3{font-size:1.15rem;margin-bottom:6px}
+  .gate-inner p{color:var(--muted);font-size:.88rem;margin-bottom:18px}
+  .gate-inner input{width:100%;padding:13px 15px;margin-bottom:12px;border-radius:10px;
+    border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:var(--ink);font-size:1rem}
+  .gate-inner input::placeholder{color:#7b8fa8}
+  .gate-inner input:focus{outline:2px solid var(--gold);border-color:transparent}
+  .gate-inner .btn{width:100%}
+  .privacy{font-size:.72rem;color:#7b8fa8;margin-top:12px}
+
+  /* value props */
+  .props{padding:20px 0 60px}
+  .props h2{text-align:center;font-size:clamp(1.5rem,4vw,2.1rem);margin-bottom:34px}
+  .prop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  @media(max-width:760px){.prop-grid{grid-template-columns:1fr}}
+  .prop{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);padding:26px}
+  .prop .ico{font-size:1.6rem;margin-bottom:12px}
+  .prop h3{font-size:1.05rem;margin-bottom:8px;color:var(--gold-light)}
+  .prop p{color:var(--muted);font-size:.92rem}
+
+  /* CTA band */
+  .cta-band{background:linear-gradient(135deg,var(--navy2),#16355d);border-radius:var(--radius);
+    text-align:center;padding:48px 28px;margin-bottom:70px;border:1px solid rgba(201,162,75,.25)}
+  .cta-band h2{font-size:clamp(1.4rem,4vw,2rem);margin-bottom:10px}
+  .cta-band p{color:var(--muted);max-width:520px;margin:0 auto 24px}
+
+  footer{border-top:1px solid rgba(255,255,255,.07);padding:34px 0;color:#6d7f97;font-size:.75rem;line-height:1.7}
+  .success-note{display:none;background:rgba(79,201,138,.12);border:1px solid rgba(79,201,138,.4);
+    color:var(--green);border-radius:10px;padding:12px 16px;font-size:.9rem;margin-bottom:16px;font-weight:600}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap"><div class="logo">TAX-FREE <span>WEALTH</span> CALCULATOR</div></div>
+</header>
+
+<section class="hero wrap">
+  <span class="eyebrow">Free · Takes 30 Seconds · No Login</span>
+  <h1>What Could Your Money Grow To — <em>100% Tax-Free?</em></h1>
+  <p>Most people have no idea how much of their retirement they'll lose to taxes. Plug in your numbers and see your tax-free growth potential — plus what taxes could quietly take from you.</p>
+  <a href="#calculator" class="btn">Calculate My Tax-Free Number ↓</a>
+</section>
+
+<section id="calculator" class="calc-section wrap">
+  <div class="calc-grid">
+
+    <div class="card">
+      <h2>Your Numbers</h2>
+      <div class="sub">Adjust the sliders — results update instantly.</div>
+
+      <div class="field">
+        <label>Your current age <output id="ageOut">35</output></label>
+        <input type="range" id="age" min="20" max="60" value="35">
+      </div>
+
+      <div class="field">
+        <label>Monthly amount you could save <output id="moOut">$500</output></label>
+        <input type="range" id="monthly" min="100" max="3000" step="50" value="500">
+      </div>
+
+      <div class="field">
+        <label>Starting lump sum (optional) <output id="lumpOut">$0</output></label>
+        <input type="range" id="lump" min="0" max="100000" step="1000" value="0">
+      </div>
+
+      <div class="field">
+        <label>Age you want the money by <output id="retOut">65</output></label>
+        <input type="range" id="retire" min="50" max="70" value="65">
+      </div>
+
+      <div class="assume">
+        Assumes a 6.5% average annual illustrative rate with monthly compounding, and compares against
+        the same growth in a taxable account with a 24% annual tax drag on gains. Hypothetical illustration only — see disclosure below.
+      </div>
+    </div>
+
+    <div class="card results locked" id="resultsCard">
+      <div class="gate">
+        <div class="gate-inner">
+          <h3>🔓 Your results are ready</h3>
+          <p>Enter your info to unlock your full personalized projection — free, instant, no spam.</p>
+          <form id="leadForm">
+            <input type="text" id="fName" placeholder="First name" required autocomplete="given-name">
+            <input type="email" id="fEmail" placeholder="Email address" required autocomplete="email">
+            <input type="tel" id="fPhone" placeholder="Phone number" required autocomplete="tel">
+            <button class="btn" type="submit" id="unlockBtn">Show My Results →</button>
+          </form>
+          <div class="privacy">🔒 Your info is never sold or shared. Ever.</div>
+        </div>
+      </div>
+
+      <div class="blurrable">
+        <div class="success-note" id="successNote">✓ Unlocked! Here's your personalized projection.</div>
+        <h2>Your Projection</h2>
+        <div class="sub">By age <span id="retEcho">65</span>, your money could grow to:</div>
+        <div class="big-number" id="iulTotal">$0</div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <div class="lbl">Total you put in</div>
+            <div class="val" id="contrib">$0</div>
+          </div>
+          <div class="stat">
+            <div class="lbl">Tax-free growth</div>
+            <div class="val good" id="growth">$0</div>
+          </div>
+          <div class="stat">
+            <div class="lbl">Same plan, taxable account</div>
+            <div class="val" id="taxable">$0</div>
+          </div>
+          <div class="stat">
+            <div class="lbl">Potential tax loss avoided</div>
+            <div class="val bad" id="taxLoss">$0</div>
+          </div>
+        </div>
+
+        <svg id="chart" viewBox="0 0 560 240" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Growth chart comparing tax-free and taxable accounts"></svg>
+
+        <div style="text-align:center;margin-top:22px">
+          <a class="btn" id="bookBtn" href="mailto:jessb4851@gmail.com?subject=I%20want%20my%20free%20tax-free%20strategy%20call&body=Hi%20Jessica%2C%20I%20just%20used%20your%20calculator%20and%20I%27d%20like%20to%20book%20a%20call.">Book My Free 15-Min Strategy Call</a>
+          <div class="privacy" style="margin-top:10px">No cost, no pressure — just your numbers explained.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="props wrap">
+  <h2>Why the Wealthy Love Tax-Free Growth</h2>
+  <div class="prop-grid">
+    <div class="prop">
+      <div class="ico">🛡️</div>
+      <h3>A 0% Floor</h3>
+      <p>Properly structured indexed strategies are designed so your account is credited 0% in a market crash year — instead of losing 20, 30, or 40% like a typical market account.</p>
+    </div>
+    <div class="prop">
+      <div class="ico">📈</div>
+      <h3>Compound Without Tax Drag</h3>
+      <p>Taxes on gains, dividends, and interest quietly eat compounding every single year. Tax-advantaged growth means more of your money keeps working for you.</p>
+    </div>
+    <div class="prop">
+      <div class="ico">🏖️</div>
+      <h3>Tax-Free Retirement Income</h3>
+      <p>Structured correctly, you can access your money in retirement through policy loans that aren't taxed as income — no matter what tax rates are in the future.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="cta-band">
+    <h2>Want your numbers explained by a real human?</h2>
+    <p>In 15 minutes I'll show you exactly how this strategy works, whether you qualify, and what it would look like for your exact situation.</p>
+    <a class="btn" href="mailto:jessb4851@gmail.com?subject=Strategy%20call%20request">Book a Free Strategy Call</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <strong>Important disclosure:</strong> This calculator is a hypothetical illustration for educational purposes only. It is not a quote, an offer, a guarantee of future performance, or financial, tax, or legal advice. Indexed Universal Life (IUL) insurance policies include costs, fees, surrender charges, and caps/participation rates that affect actual performance, and policy loans reduce cash value and death benefit. Actual results will vary. Consult a licensed professional before making any financial decision.
+  </div>
+</footer>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var RATE = 0.065, TAX = 0.24;
+
+  function fmt(n){
+    return '$' + Math.round(n).toLocaleString('en-US');
+  }
+
+  function project(age, retire, monthly, lump, annualRate){
+    var months = Math.max(0,(retire-age))*12, r = annualRate/12;
+    var bal = lump, series = [bal];
+    for(var m=1; m<=months; m++){
+      bal = bal*(1+r) + monthly;
+      if(m % 12 === 0) series.push(bal);
+    }
+    return {final:bal, series:series};
+  }
+
+  function drawChart(sA, sB){
+    var svg = $('chart'), W=560, H=240, P=34;
+    var maxV = Math.max(sA[sA.length-1], 1);
+    var n = sA.length;
+    function pts(s){
+      var out=[];
+      for(var i=0;i<n;i++){
+        var x = P + (W-2*P)*(n===1?0:i/(n-1));
+        var y = H-P - (H-2*P)*(s[i]/maxV);
+        out.push(x.toFixed(1)+','+y.toFixed(1));
+      }
+      return out.join(' ');
+    }
+    var area = 'M'+P+','+(H-P)+' L'+pts(sA).split(' ').join(' L')+' L'+(W-P)+','+(H-P)+' Z';
+    svg.innerHTML =
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'+
+      '<stop offset="0" stop-color="#c9a24b" stop-opacity=".45"/><stop offset="1" stop-color="#c9a24b" stop-opacity="0"/></linearGradient></defs>'+
+      '<line x1="'+P+'" y1="'+(H-P)+'" x2="'+(W-P)+'" y2="'+(H-P)+'" stroke="rgba(255,255,255,.2)"/>'+
+      '<path d="'+area+'" fill="url(#g)"/>'+
+      '<polyline points="'+pts(sB)+'" fill="none" stroke="#7b8fa8" stroke-width="2.5" stroke-dasharray="6 5"/>'+
+      '<polyline points="'+pts(sA)+'" fill="none" stroke="#e8c87e" stroke-width="3.5" stroke-linecap="round"/>'+
+      '<text x="'+P+'" y="18" fill="#e8c87e" font-size="12" font-weight="700">— Tax-free growth</text>'+
+      '<text x="'+(P+150)+'" y="18" fill="#7b8fa8" font-size="12" font-weight="700">- - Taxable account</text>';
+  }
+
+  var lastCalc = {};
+  function recalc(){
+    var age=+$('age').value, retire=+$('retire').value,
+        monthly=+$('monthly').value, lump=+$('lump').value;
+    if(retire<=age) retire=age+1;
+    $('ageOut').textContent=age;
+    $('moOut').textContent=fmt(monthly);
+    $('lumpOut').textContent=fmt(lump);
+    $('retOut').textContent=retire;
+    $('retEcho').textContent=retire;
+
+    var tf = project(age,retire,monthly,lump,RATE);
+    var tx = project(age,retire,monthly,lump,RATE*(1-TAX));
+    var put = lump + monthly*12*(retire-age);
+
+    $('iulTotal').textContent = fmt(tf.final);
+    $('contrib').textContent = fmt(put);
+    $('growth').textContent = fmt(tf.final-put);
+    $('taxable').textContent = fmt(tx.final);
+    $('taxLoss').textContent = fmt(tf.final - tx.final);
+    drawChart(tf.series, tx.series);
+
+    lastCalc = {age:age, target_age:retire, monthly:monthly, lump:lump,
+                projected_tax_free:fmt(tf.final), projected_taxable:fmt(tx.final)};
+  }
+
+  ['age','monthly','lump','retire'].forEach(function(id){
+    $(id).addEventListener('input', recalc);
+  });
+  recalc();
+
+  // ---- lead gate ----
+  var card = $('resultsCard');
+  if(localStorage.getItem('iul_unlocked')==='1'){ card.classList.remove('locked'); }
+
+  $('leadForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var btn=$('unlockBtn'); btn.disabled=true; btn.textContent='Unlocking…';
+    var payload = {
+      name: $('fName').value, email: $('fEmail').value, phone: $('fPhone').value,
+      _subject: '🔥 New IUL Calculator Lead: ' + $('fName').value,
+      _template: 'table'
+    };
+    for(var k in lastCalc){ payload[k]=lastCalc[k]; }
+
+    function unlock(){
+      card.classList.remove('locked');
+      $('successNote').style.display='block';
+      localStorage.setItem('iul_unlocked','1');
+    }
+
+    fetch('https://formsubmit.co/ajax/jessb4851@gmail.com', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body: JSON.stringify(payload)
+    }).then(unlock).catch(unlock);
+  });
+})();
+</script>
+</body>
+</html>
