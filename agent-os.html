@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent OS — Your Personal Sales System</title>
+<meta name="description" content="Personal life insurance sales system: pipeline, automated follow-ups, scripts, client care, and an AI assistant. Your data stays in your browser.">
+<style>
+  :root{
+    --navy:#0b1d33; --navy2:#102a49; --gold:#c9a24b; --gold-light:#e8c87e;
+    --ink:#eaf0f8; --muted:#9db0c7; --green:#4fc98a; --red:#e2795f; --blue:#5aa9e6;
+    --card:#122b4d; --card2:#0e2340; --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--navy); color:var(--ink); line-height:1.5; -webkit-font-smoothing:antialiased}
+  a{color:var(--gold-light)}
+  button{font-family:inherit}
+
+  /* layout */
+  .app{display:flex;min-height:100vh}
+  aside{width:210px;background:var(--card2);border-right:1px solid rgba(255,255,255,.07);
+    padding:20px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+  .logo{font-weight:800;font-size:1.05rem;letter-spacing:.5px;padding:0 10px 16px}
+  .logo span{color:var(--gold)}
+  .nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;
+    color:var(--muted);padding:10px 12px;border-radius:10px;font-size:.95rem;font-weight:600;cursor:pointer}
+  .nav-btn:hover{background:rgba(255,255,255,.05);color:var(--ink)}
+  .nav-btn.active{background:rgba(201,162,75,.14);color:var(--gold-light)}
+  .nav-btn .badge{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:.7rem;
+    padding:1px 7px;font-weight:700}
+  main{flex:1;padding:26px 28px;max-width:1200px;min-width:0}
+  h1{font-size:1.5rem;margin-bottom:4px}
+  .sub{color:var(--muted);font-size:.92rem;margin-bottom:22px}
+  @media(max-width:760px){
+    .app{flex-direction:column}
+    aside{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;padding:10px}
+    .logo{width:100%;padding-bottom:8px}
+    .nav-btn{width:auto;padding:8px 10px;font-size:.85rem}
+    main{padding:18px 14px}
+  }
+
+  /* cards & shared */
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:900px){.grid4{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:700px){.grid2{grid-template-columns:1fr}}
+  .stat{background:rgba(255,255,255,.05);border-radius:12px;padding:14px 16px}
+  .stat .lbl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .stat .val{font-size:1.5rem;font-weight:800;color:var(--gold-light)}
+  .btn{display:inline-block;background:linear-gradient(135deg,var(--gold),#b8912f);color:#1a1200;
+    font-weight:700;padding:9px 18px;border-radius:10px;text-decoration:none;font-size:.9rem;
+    border:none;cursor:pointer}
+  .btn:hover{filter:brightness(1.08)}
+  .btn-ghost{background:transparent;color:var(--gold-light);border:1px solid rgba(201,162,75,.5)}
+  .btn-sm{padding:5px 11px;font-size:.8rem;border-radius:8px}
+  .btn-danger{background:transparent;color:var(--red);border:1px solid rgba(226,121,95,.5)}
+  .pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 9px;border-radius:999px;
+    background:rgba(255,255,255,.08);color:var(--muted)}
+  .pill.gold{background:rgba(201,162,75,.15);color:var(--gold-light)}
+  .pill.green{background:rgba(79,201,138,.15);color:var(--green)}
+  .pill.red{background:rgba(226,121,95,.15);color:var(--red)}
+  .pill.blue{background:rgba(90,169,230,.15);color:var(--blue)}
+  input,select,textarea{width:100%;background:var(--navy);border:1px solid rgba(255,255,255,.14);
+    border-radius:9px;color:var(--ink);padding:9px 11px;font-size:.92rem;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+  label{display:block;font-size:.78rem;font-weight:700;color:var(--muted);margin:10px 0 4px;
+    text-transform:uppercase;letter-spacing:.05em}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th{text-align:left;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;
+    padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1)}
+  td{padding:10px;border-bottom:1px solid rgba(255,255,255,.06)}
+  tr.rowlink{cursor:pointer}
+  tr.rowlink:hover{background:rgba(255,255,255,.04)}
+  .muted{color:var(--muted)}
+  .small{font-size:.8rem}
+  .flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .spread{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
+  /* kanban */
+  .kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px}
+  .kol{min-width:230px;width:230px;flex-shrink:0;background:var(--card2);border-radius:12px;padding:10px}
+  .kol h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    padding:4px 6px 10px;display:flex;justify-content:space-between}
+  .kcard{background:var(--card);border:1px solid rgba(255,255,255,.09);border-radius:10px;
+    padding:10px 12px;margin-bottom:8px;cursor:pointer}
+  .kcard:hover{border-color:rgba(201,162,75,.5)}
+  .kcard .nm{font-weight:700;font-size:.92rem}
+  .kcard .mv{display:flex;justify-content:space-between;margin-top:8px}
+  .kcard .mv button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;padding:2px 8px}
+  .kcard .mv button:hover{color:var(--gold-light)}
+
+  /* tasks */
+  .task{display:flex;gap:10px;align-items:flex-start;padding:10px 6px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .task input[type=checkbox]{width:auto;margin-top:3px;accent-color:var(--gold);cursor:pointer}
+  .task .tn{flex:1;min-width:0}
+  .task.done .tn{opacity:.45;text-decoration:line-through}
+
+  /* drawer & modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:40}
+  .overlay.open{display:block}
+  .drawer{position:fixed;top:0;right:-560px;width:min(560px,100vw);height:100vh;background:var(--card2);
+    z-index:50;transition:right .22s ease;overflow-y:auto;padding:22px;border-left:1px solid rgba(255,255,255,.1)}
+  .drawer.open{right:0}
+  .modal{position:fixed;inset:0;display:none;align-items:flex-start;justify-content:center;z-index:60;
+    padding:40px 14px;overflow-y:auto}
+  .modal.open{display:flex}
+  .modal .box{background:var(--card2);border:1px solid rgba(255,255,255,.12);border-radius:16px;
+    padding:24px;width:100%;max-width:520px}
+  .close-x{background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;float:right}
+  .note{background:rgba(255,255,255,.05);border-radius:9px;padding:8px 12px;margin-bottom:6px;font-size:.86rem}
+  .note .ts{color:var(--muted);font-size:.7rem}
+
+  /* scripts */
+  .tpl{border:1px solid rgba(255,255,255,.09);border-radius:11px;padding:14px;margin-bottom:10px;background:var(--card)}
+  .tpl pre{white-space:pre-wrap;font-family:inherit;font-size:.88rem;color:var(--ink);margin-top:8px}
+  .tabbar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .tabbar button{background:rgba(255,255,255,.06);border:none;color:var(--muted);padding:7px 14px;
+    border-radius:999px;font-size:.82rem;font-weight:700;cursor:pointer}
+  .tabbar button.active{background:rgba(201,162,75,.16);color:var(--gold-light)}
+
+  /* AI */
+  .ai-out{background:var(--navy);border:1px solid rgba(255,255,255,.12);border-radius:11px;
+    padding:16px;white-space:pre-wrap;font-size:.92rem;min-height:120px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.2);
+    border-top-color:var(--gold);border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gold);
+    color:#1a1200;font-weight:700;padding:10px 20px;border-radius:999px;z-index:99;display:none;font-size:.9rem}
+  .empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:.9rem}
+  footer{color:var(--muted);font-size:.72rem;padding:20px 28px;max-width:1200px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="logo">AGENT<span>OS</span></div>
+    <button class="nav-btn" data-view="dashboard">📊 Dashboard</button>
+    <button class="nav-btn" data-view="pipeline">🗂 Pipeline</button>
+    <button class="nav-btn" data-view="leads">👥 Leads</button>
+    <button class="nav-btn" data-view="tasks">☎️ Follow-ups <span class="badge" id="dueBadge" style="display:none"></span></button>
+    <button class="nav-btn" data-view="scripts">📜 Scripts</button>
+    <button class="nav-btn" data-view="ai">✨ AI Assistant</button>
+    <button class="nav-btn" data-view="settings">⚙️ Settings</button>
+  </aside>
+  <main id="main"></main>
+</div>
+<footer>Agent OS is a personal tool. Your data lives only in this browser — use Settings → Backup regularly.
+Remember TCPA/DNC rules when calling or texting leads, and follow your carrier & state compliance guidelines in all client communication.</footer>
+
+<!-- lead add/edit modal -->
+<div class="modal" id="leadModal">
+  <div class="box">
+    <button class="close-x" onclick="closeLeadModal()">✕</button>
+    <h2 id="leadModalTitle" style="margin-bottom:6px">Add Lead</h2>
+    <div class="grid2">
+      <div><label>First name</label><input id="f_first"></div>
+      <div><label>Last name</label><input id="f_last"></div>
+      <div><label>Phone</label><input id="f_phone" placeholder="5551234567"></div>
+      <div><label>Email</label><input id="f_email"></div>
+      <div><label>Age</label><input id="f_age" type="number"></div>
+      <div><label>State</label><input id="f_state" placeholder="TX"></div>
+      <div><label>Lead source</label><input id="f_source" placeholder="Facebook ad, referral…"></div>
+      <div><label>Stage</label><select id="f_stage"></select></div>
+      <div><label>Product interest</label><input id="f_product" placeholder="IUL, Term, Final Expense…"></div>
+      <div><label>Monthly premium ($)</label><input id="f_premium" type="number"></div>
+    </div>
+    <label>Note (optional)</label><textarea id="f_note" rows="2" placeholder="Anything you know about them…"></textarea>
+    <div class="flex" style="margin-top:16px">
+      <button class="btn" onclick="saveLeadForm()">Save lead</button>
+      <button class="btn btn-ghost" onclick="closeLeadModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- template picker modal -->
+<div class="modal" id="pickModal">
+  <div class="box">
+    <button class="close-x" onclick="closeModal('pickModal')">✕</button>
+    <h2 id="pickTitle" style="margin-bottom:10px">Pick a template</h2>
+    <div id="pickList"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ================= data ================= */
+const LS_KEY='agentos_v1';
+const STAGES=[
+  {id:'new',       label:'New Lead'},
+  {id:'contacted', label:'Contacted'},
+  {id:'appt',      label:'Appt Set'},
+  {id:'presented', label:'Presented'},
+  {id:'app',       label:'App Submitted'},
+  {id:'client',    label:'Client'},
+  {id:'lost',      label:'Not Interested'},
+];
+const CADENCES={
+  new:[{d:0,t:'call',n:'Call now — speed to lead wins. Text if no answer.'},
+       {d:1,t:'call',n:'Call attempt #2 (try a different time of day)'},
+       {d:3,t:'text',n:'Value text — send the calculator link'},
+       {d:7,t:'call',n:'Call attempt #3'},
+       {d:14,t:'text',n:'Check-in text'},
+       {d:30,t:'text',n:'Last-chance / breakup message'}],
+  contacted:[{d:2,t:'call',n:'Follow up on your conversation'},
+       {d:7,t:'text',n:'Check-in + booking link'},
+       {d:14,t:'call',n:'Re-engage call'}],
+  appt:[{d:0,t:'text',n:'Send appointment confirmation text'}],
+  presented:[{d:1,t:'call',n:'Post-presentation follow-up'},
+       {d:3,t:'text',n:'Answer questions / nudge decision'},
+       {d:7,t:'call',n:'Decision call'},
+       {d:14,t:'text',n:'Keep-warm touch'}],
+  app:[{d:3,t:'call',n:'Underwriting status update'},
+       {d:10,t:'call',n:'Underwriting status update #2'}],
+  client:[{d:7,t:'call',n:'Policy delivery / thank-you call'},
+       {d:30,t:'text',n:'Referral ask'},
+       {d:90,t:'call',n:'90-day policy check-in'},
+       {d:365,t:'call',n:'Policy anniversary — review coverage'}],
+  lost:[{d:60,t:'text',n:'Revive: “rates & needs change” touch'},
+       {d:180,t:'text',n:'Long-term revive touch'}],
+};
+
+const DEFAULT_TEMPLATES={
+  sms:[
+    {id:'s1',name:'New lead — instant text',text:"Hi {firstName}, it's {agentName} — you just requested info on tax-free retirement / life insurance options. I'm the licensed agent assigned to help you. When's a good time for a quick 10-minute call today?"},
+    {id:'s2',name:'Missed call follow-up',text:"Hi {firstName}, {agentName} here — just tried calling about the coverage info you requested. No pressure at all, I just need 10 minutes to see if you even qualify. Would today or tomorrow work better?"},
+    {id:'s3',name:'Value text + calculator',text:"Hi {firstName}! Quick one — here's the free calculator that shows what your money could grow to tax-free: {bookingLink} — worth a look before we talk. When are you free this week?"},
+    {id:'s4',name:'Appointment confirmation',text:"Hi {firstName}, confirming our call {when}. I'll call you at this number. It takes about 20 minutes and I'll answer everything — talk soon! — {agentName}"},
+    {id:'s5',name:'Keep-warm / check-in',text:"Hi {firstName}, {agentName} here. Still holding the info we discussed for you. Rates are based on age & health, so locking in sooner protects you. Want me to give you a quick call this week?"},
+    {id:'s6',name:'Breakup / last chance',text:"Hi {firstName} — I don't want to keep bugging you, so this is my last text. If protecting your family / tax-free growth is still on your mind, reply YES and I'll make time for you. Either way, wishing you the best! — {agentName}"},
+    {id:'s7',name:'Referral ask',text:"Hi {firstName}! So glad we got your coverage in place. Quick favor — who's one person you care about that should have the same protection? I promise I'll take great care of them like I did you. — {agentName}"},
+    {id:'s8',name:'Policy anniversary',text:"Hi {firstName}, happy policy anniversary! 🎉 It's been a year since we set up your coverage. Let's do a quick 10-min review to make sure it still fits your life. When works? — {agentName}"},
+  ],
+  email:[
+    {id:'e1',name:'Intro email',subject:'Your requested info, {firstName}',text:"Hi {firstName},\n\nThanks for requesting information about tax-free growth and life insurance options. I'm {agentName}, the licensed agent assigned to your request.\n\nHere's what happens next: we hop on a quick 15–20 minute call, I ask a few questions about your goals and health, and I shop the top carriers for the best fit — no cost, no obligation.\n\nGrab a time here: {bookingLink}\n\nTalk soon,\n{agentName}\n{agentPhone}"},
+    {id:'e2',name:'Follow-up email',subject:'Still here to help, {firstName}',text:"Hi {firstName},\n\nJust following up on the info you requested. Most people put this off — and the only thing that changes is that coverage gets more expensive every birthday.\n\nIf you have 15 minutes this week, I'll walk you through your options and exact numbers: {bookingLink}\n\nBest,\n{agentName}\n{agentPhone}"},
+  ],
+  scripts:[
+    {id:'c1',name:'Opening call script (internet lead)',text:"Hi, is this {firstName}? Hey {firstName}, this is {agentName}, I'm the licensed broker who got your request about [life insurance / tax-free retirement] — you were on [Facebook/the website] and put in your info. Do you remember that?\n\n(Yes) Perfect. It takes about 10 minutes. My job is simple: figure out what you're trying to protect, see what you qualify for, and shop the top-rated carriers for the best price. Nothing costs anything to look. So let me ask — what had you looking into this? Was it protecting the family, building tax-free savings, or both?\n\n(Then: fact-find — age, health basics, tobacco, meds, budget comfort zone, beneficiary.)\n\nClose to appointment: Based on what you've told me, you've got solid options. Here's what I'll do — I'll put together the 2–3 best fits and show you exact numbers on a quick call. I have [time A] or [time B] — which is better?"},
+    {id:'c2',name:'Appointment / presentation frame',text:"Agenda set: {firstName}, here's how this works. First, I'll recap what you told me you wanted to accomplish. Second, I'll show you the options I found and exactly what they cost. Third — if you like one, we'll see if you can qualify for it today. If you don't like anything, you tell me and we part friends. Fair enough?\n\nRecap → Present 2–3 options (good / better / best) → Ask: 'Which of these feels most comfortable for the budget?' → Move straight into the application: 'Great — let's see if we can get you approved. What's your full legal name?'"},
+    {id:'c3',name:'Voicemail script',text:"Hi {firstName}, this is {agentName}, the licensed agent working on the request you put in about life insurance / tax-free retirement info. I've got your file in front of me and a couple of options that look strong for you. Call or text me back at {agentPhone} — again that's {agentName} at {agentPhone}. Talk soon!"},
+  ],
+  rebuttals:[
+    {id:'r1',name:"“It's too expensive”",text:"I hear you — let me ask, too expensive compared to what? … Here's the thing: we don't have to start at that number. If I could design something that fits comfortably at $X/month — an amount you wouldn't even feel — would protecting your family at that level be worth it? The goal is the right amount of protection at a payment you'll never have to cancel."},
+    {id:'r2',name:'“I need to think about it”',text:"Totally fair — and usually when someone says that, it means I didn't explain something clearly. Is it the coverage amount, the monthly payment, or the company that you want to think over? … (Isolate → answer → close:) If we adjusted that, is there anything else that would stop you from getting this in place today?"},
+    {id:'r3',name:'“I need to talk to my spouse”',text:"Of course — and honestly, they should be part of this, it protects them too. Let's do this: let's get the application approved so we know your exact rate — nothing is final until the policy is issued and you accept it. That way when you talk to them, you're showing real numbers instead of a maybe. If they say no, we cancel it with a phone call. Fair?"},
+    {id:'r4',name:'“Just send me some information”',text:"I could — but honestly, brochures don't mean much because everything depends on your age, health, and goals. The 'information' is really a 10-minute conversation. Tell you what: give me 10 minutes right now, and if it's not a fit, I'll personally send you a summary and never bother you again. What questions were you hoping the info would answer?"},
+    {id:'r5',name:'“I already have coverage”',text:"That's great — most people I help already do. Quick question: is it through work, or your own policy? … Work coverage disappears when the job does, and most personal policies were priced years ago. All I do is a free review — if what you have is solid, I'll tell you to keep it. If I can beat it or fill a gap, you'll want to know. Fair enough?"},
+  ],
+};
+
+let state=load();
+function load(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(raw){const s=JSON.parse(raw); s.templates=s.templates||JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)); return s;}
+  }catch(e){}
+  return {
+    leads:[sampleLead()],
+    settings:{agentName:'',agentPhone:'',bookingLink:'',apiKey:''},
+    templates:JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)),
+  };
+}
+function sampleLead(){
+  const l={id:uid(),first:'Demo',last:'Lead',phone:'5555550123',email:'demo@example.com',age:42,st:'TX',
+    source:'Sample — delete me',stage:'new',product:'IUL',premium:250,notes:[{ts:Date.now(),text:'This is a sample lead so you can click around. Delete it any time.'}],
+    tasks:[],created:Date.now()};
+  applyCadence(l,'new');
+  return l;
+}
+function save(){localStorage.setItem(LS_KEY,JSON.stringify(state));}
+
+/* ================= helpers ================= */
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function todayStr(d){const x=d||new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}
+function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return todayStr(d);}
+function fmtDate(s){const [y,m,d]=s.split('-');return m+'/'+d+'/'+String(y).slice(2);}
+function stageLabel(id){const s=STAGES.find(x=>x.id===id);return s?s.label:id;}
+function leadName(l){return (l.first+' '+(l.last||'')).trim();}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';
+  clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2200);}
+function copyText(txt){
+  navigator.clipboard?.writeText(txt).then(()=>toast('Copied to clipboard'))
+    .catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);
+      ta.select();document.execCommand('copy');ta.remove();toast('Copied to clipboard');});
+}
+function merge(text,lead){
+  const s=state.settings;
+  return String(text)
+    .replaceAll('{firstName}',lead?lead.first:'[first name]')
+    .replaceAll('{lastName}',lead?(lead.last||''):'')
+    .replaceAll('{agentName}',s.agentName||'[your name]')
+    .replaceAll('{agentPhone}',s.agentPhone||'[your phone]')
+    .replaceAll('{bookingLink}',s.bookingLink||'[your booking link]')
+    .replaceAll('{when}','[day/time]');
+}
+function applyCadence(lead,stageId){
+  lead.tasks=(lead.tasks||[]).filter(t=>t.done||!t.auto);
+  (CADENCES[stageId]||[]).forEach(c=>{
+    lead.tasks.push({id:uid(),due:addDays(c.d),type:c.t,note:c.n,done:false,auto:true});
+  });
+}
+function allTasks(){
+  const out=[];
+  state.leads.forEach(l=>(l.tasks||[]).forEach(t=>out.push({lead:l,task:t})));
+  return out;
+}
+function dueCount(){
+  const today=todayStr();
+  return allTasks().filter(x=>!x.task.done&&x.task.due<=today).length;
+}
+
+/* ================= navigation ================= */
+let view='dashboard';
+document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;render();}));
+function render(){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  const badge=document.getElementById('dueBadge');
+  const n=dueCount();
+  badge.style.display=n?'inline-block':'none';badge.textContent=n;
+  const m=document.getElementById('main');
+  ({dashboard:renderDashboard,pipeline:renderPipeline,leads:renderLeads,tasks:renderTasks,
+    scripts:renderScripts,ai:renderAI,settings:renderSettings}[view])(m);
+}
+
+/* ================= dashboard ================= */
+function renderDashboard(m){
+  const today=todayStr();
+  const tasks=allTasks().filter(x=>!x.task.done&&x.task.due<=today)
+    .sort((a,b)=>a.task.due<b.task.due?-1:1);
+  const month=today.slice(0,7);
+  const clients=state.leads.filter(l=>l.stage==='client');
+  const monthPrem=clients.filter(l=>l.clientSince&&l.clientSince.slice(0,7)===month)
+    .reduce((s,l)=>s+(+l.premium||0),0);
+  const pipeCount=state.leads.filter(l=>!['client','lost'].includes(l.stage)).length;
+  m.innerHTML=`
+    <div class="spread"><div><h1>Dashboard</h1>
+      <div class="sub">${state.settings.agentName?('Welcome back, '+esc(state.settings.agentName.split(' ')[0])+'.'):'Tip: set your name & booking link in Settings so templates fill in automatically.'}</div></div>
+      <button class="btn" onclick="openLeadModal()">+ Add lead</button></div>
+    <div class="grid4">
+      <div class="stat"><div class="lbl">Active pipeline</div><div class="val">${pipeCount}</div></div>
+      <div class="stat"><div class="lbl">Due / overdue</div><div class="val" style="color:${tasks.length?'var(--red)':'var(--green)'}">${tasks.length}</div></div>
+      <div class="stat"><div class="lbl">Clients</div><div class="val">${clients.length}</div></div>
+      <div class="stat"><div class="lbl">Monthly premium issued (this mo.)</div><div class="val">$${monthPrem.toLocaleString()}</div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="spread"><h2 style="font-size:1.05rem">Today's follow-ups</h2>
+        <button class="btn btn-ghost btn-sm" onclick="view='tasks';render()">See all →</button></div>
+      <div>${tasks.length?tasks.slice(0,8).map(x=>taskRow(x)).join(''):'<div class="empty">Nothing due. Add leads or prospect! 🎯</div>'}</div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:1.05rem;margin-bottom:8px">Pipeline snapshot</h2>
+      <div class="flex">${STAGES.map(s=>{
+        const c=state.leads.filter(l=>l.stage===s.id).length;
+        return `<span class="pill ${s.id==='client'?'green':s.id==='lost'?'red':'gold'}">${esc(s.label)}: ${c}</span>`;
+      }).join('')}</div>
+    </div>`;
+}
+function taskRow(x){
+  const overdue=x.task.due<todayStr();
+  return `<div class="task">
+    <input type="checkbox" onchange="completeTask('${x.lead.id}','${x.task.id}')">
+    <div class="tn">
+      <strong>${esc(leadName(x.lead))}</strong>
+      <span class="pill ${x.task.type==='call'?'blue':'gold'}">${x.task.type}</span>
+      ${overdue?'<span class="pill red">overdue '+fmtDate(x.task.due)+'</span>':''}
+      <div class="small muted">${esc(x.task.note)}</div>
+    </div>
+    <div class="flex">
+      ${x.lead.phone?`<a class="btn btn-ghost btn-sm" href="tel:${esc(x.lead.phone)}" onclick="logNote('${x.lead.id}','Called')">Call</a>
+      <button class="btn btn-ghost btn-sm" onclick="openPicker('${x.lead.id}','sms')">Text</button>`:''}
+      <button class="btn btn-ghost btn-sm" onclick="openDrawer('${x.lead.id}')">Open</button>
+    </div>
+  </div>`;
+}
+function completeTask(leadId,taskId){
+  const l=state.leads.find(x=>x.id===leadId);if(!l)return;
+  const t=l.tasks.find(x=>x.id===taskId);if(t)t.done=true;
+  save();render();
+}
+function snoozeTask(leadId,taskId,days){
+  const l=state.leads.find(x=>x.id===leadId);if(!l)return;
+  const t=l.tasks.find(x=>x.id===taskId);if(t)t.due=addDays(days);
+  save();render();toast('Snoozed');
+}
+
+/* ================= pipeline ================= */
+function renderPipeline(m){
+  m.innerHTML=`<div class="spread"><div><h1>Pipeline</h1>
+    <div class="sub">Click a card to open. Use ◀ ▶ to move stages — follow-ups reschedule automatically.</div></div>
+    <button class="btn" onclick="openLeadModal()">+ Add lead</button></div>
+    <div class="kanban">${STAGES.map(s=>{
+      const leads=state.leads.filter(l=>l.stage===s.id);
+      return `<div class="kol"><h3>${esc(s.label)}<span>${leads.length}</span></h3>
+        ${leads.map(l=>`<div class="kcard" onclick="openDrawer('${l.id}')">
+          <div class="nm">${esc(leadName(l))}</div>
+          <div class="small muted">${esc(l.product||'')}${l.premium?' · $'+l.premium+'/mo':''}</div>
+          <div class="mv" onclick="event.stopPropagation()">
+            <button title="Move back" onclick="moveStage('${l.id}',-1)">◀</button>
+            <button title="Move forward" onclick="moveStage('${l.id}',1)">▶</button>
+          </div></div>`).join('')||'<div class="empty small">—</div>'}
+      </div>`;}).join('')}
+    </div>`;
+}
+function moveStage(id,dir){
+  const l=state.leads.find(x=>x.id===id);if(!l)return;
+  const i=STAGES.findIndex(s=>s.id===l.stage);
+  const j=Math.min(Math.max(i+dir,0),STAGES.length-1);
+  if(i===j)return;
+  setStage(l,STAGES[j].id);
+  save();render();
+}
+function setStage(l,stageId){
+  if(l.stage===stageId)return;
+  l.stage=stageId;
+  if(stageId==='client'&&!l.clientSince)l.clientSince=todayStr();
+  l.notes=l.notes||[];l.notes.unshift({ts:Date.now(),text:'Moved to stage: '+stageLabel(stageId)});
+  applyCadence(l,stageId);
+}
+
+/* ================= leads ================= */
+function renderLeads(m){
+  const q=(window._leadQ||'').toLowerCase();
+  const leads=state.leads.filter(l=>!q||leadName(l).toLowerCase().includes(q)||(l.phone||'').includes(q))
+    .sort((a,b)=>b.created-a.created);
+  m.innerHTML=`<div class="spread"><div><h1>Leads</h1><div class="sub">${state.leads.length} total</div></div>
+    <div class="flex">
+      <input style="width:200px" placeholder="Search…" value="${esc(window._leadQ||'')}"
+        oninput="window._leadQ=this.value;renderLeads(document.getElementById('main'))">
+      <button class="btn" onclick="openLeadModal()">+ Add lead</button>
+    </div></div>
+    <div class="card" style="overflow-x:auto"><table>
+      <tr><th>Name</th><th>Phone</th><th>Stage</th><th>Product</th><th>Premium</th><th>Source</th><th>Added</th></tr>
+      ${leads.map(l=>`<tr class="rowlink" onclick="openDrawer('${l.id}')">
+        <td><strong>${esc(leadName(l))}</strong></td><td>${esc(l.phone||'')}</td>
+        <td><span class="pill ${l.stage==='client'?'green':l.stage==='lost'?'red':'gold'}">${esc(stageLabel(l.stage))}</span></td>
+        <td>${esc(l.product||'')}</td><td>${l.premium?'$'+l.premium:''}</td>
+        <td class="muted small">${esc(l.source||'')}</td>
+        <td class="muted small">${new Date(l.created).toLocaleDateString()}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No leads yet — add your first one.</td></tr>'}
+    </table></div>`;
+}
+
+/* lead modal */
+let editingLeadId=null;
+function openLeadModal(id){
+  editingLeadId=id||null;
+  const l=id?state.leads.find(x=>x.id===id):null;
+  document.getElementById('leadModalTitle').textContent=l?'Edit Lead':'Add Lead';
+  const sSel=document.getElementById('f_stage');
+  sSel.innerHTML=STAGES.map(s=>`<option value="${s.id}">${esc(s.label)}</option>`).join('');
+  document.getElementById('f_first').value=l?l.first:'';
+  document.getElementById('f_last').value=l?(l.last||''):'';
+  document.getElementById('f_phone').value=l?(l.phone||''):'';
+  document.getElementById('f_email').value=l?(l.email||''):'';
+  document.getElementById('f_age').value=l?(l.age||''):'';
+  document.getElementById('f_state').value=l?(l.st||''):'';
+  document.getElementById('f_source').value=l?(l.source||''):'';
+  document.getElementById('f_product').value=l?(l.product||''):'';
+  document.getElementById('f_premium').value=l?(l.premium||''):'';
+  document.getElementById('f_note').value='';
+  sSel.value=l?l.stage:'new';
+  document.getElementById('leadModal').classList.add('open');
+}
+function closeLeadModal(){document.getElementById('leadModal').classList.remove('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function saveLeadForm(){
+  const first=document.getElementById('f_first').value.trim();
+  if(!first){toast('First name required');return;}
+  const vals={
+    first, last:document.getElementById('f_last').value.trim(),
+    phone:document.getElementById('f_phone').value.replace(/[^0-9+]/g,''),
+    email:document.getElementById('f_email').value.trim(),
+    age:+document.getElementById('f_age').value||null,
+    st:document.getElementById('f_state').value.trim(),
+    source:document.getElementById('f_source').value.trim(),
+    product:document.getElementById('f_product').value.trim(),
+    premium:+document.getElementById('f_premium').value||null,
+  };
+  const stage=document.getElementById('f_stage').value;
+  const noteText=document.getElementById('f_note').value.trim();
+  if(editingLeadId){
+    const l=state.leads.find(x=>x.id===editingLeadId);
+    Object.assign(l,vals);
+    if(l.stage!==stage)setStage(l,stage);
+    if(noteText)l.notes.unshift({ts:Date.now(),text:noteText});
+  }else{
+    const l={id:uid(),...vals,stage,notes:noteText?[{ts:Date.now(),text:noteText}]:[],tasks:[],created:Date.now()};
+    if(stage==='client')l.clientSince=todayStr();
+    applyCadence(l,stage);
+    state.leads.unshift(l);
+  }
+  save();closeLeadModal();render();toast('Saved');
+}
+function deleteLead(id){
+  if(!confirm('Delete this lead and all its history?'))return;
+  state.leads=state.leads.filter(l=>l.id!==id);
+  save();closeDrawer();render();
+}
+
+/* ================= drawer ================= */
+function openDrawer(id){
+  const l=state.leads.find(x=>x.id===id);if(!l)return;
+  const d=document.getElementById('drawer');
+  const pend=(l.tasks||[]).filter(t=>!t.done).sort((a,b)=>a.due<b.due?-1:1);
+  const doneT=(l.tasks||[]).filter(t=>t.done);
+  d.innerHTML=`
+    <button class="close-x" onclick="closeDrawer()">✕</button>
+    <h2>${esc(leadName(l))} <span class="pill ${l.stage==='client'?'green':l.stage==='lost'?'red':'gold'}">${esc(stageLabel(l.stage))}</span></h2>
+    <div class="small muted" style="margin:4px 0 14px">
+      ${l.age?l.age+' yrs · ':''}${esc(l.st||'')} ${l.product?'· '+esc(l.product):''} ${l.premium?'· $'+l.premium+'/mo':''}
+      ${l.source?'· src: '+esc(l.source):''}</div>
+    <div class="flex" style="margin-bottom:14px">
+      ${l.phone?`<a class="btn btn-sm" href="tel:${esc(l.phone)}" onclick="logNote('${l.id}','Called')">📞 Call</a>
+        <button class="btn btn-sm" onclick="openPicker('${l.id}','sms')">💬 Text</button>`:''}
+      ${l.email?`<button class="btn btn-sm" onclick="openPicker('${l.id}','email')">✉️ Email</button>`:''}
+      <button class="btn btn-ghost btn-sm" onclick="aiForLead('${l.id}')">✨ AI draft</button>
+      <button class="btn btn-ghost btn-sm" onclick="openLeadModal('${l.id}')">Edit</button>
+      <button class="btn-danger btn btn-sm" onclick="deleteLead('${l.id}')">Delete</button>
+    </div>
+    <label>Stage</label>
+    <select onchange="drawerStage('${l.id}',this.value)">${STAGES.map(s=>`<option value="${s.id}" ${s.id===l.stage?'selected':''}>${esc(s.label)}</option>`).join('')}</select>
+
+    <label style="margin-top:16px">Follow-ups</label>
+    ${pend.map(t=>`<div class="task">
+        <input type="checkbox" onchange="completeTask('${l.id}','${t.id}');openDrawer('${l.id}')">
+        <div class="tn"><span class="pill ${t.type==='call'?'blue':'gold'}">${t.type}</span>
+          <strong>${fmtDate(t.due)}</strong> <span class="small">${esc(t.note)}</span></div>
+        <button class="btn btn-ghost btn-sm" onclick="snoozeTask('${l.id}','${t.id}',1);openDrawer('${l.id}')">+1d</button>
+      </div>`).join('')||'<div class="empty small">No pending follow-ups</div>'}
+    <div class="flex" style="margin-top:8px">
+      <input id="ct_note" placeholder="Custom follow-up…" style="flex:1">
+      <input id="ct_date" type="date" style="width:150px" value="${addDays(1)}">
+      <button class="btn btn-ghost btn-sm" onclick="addCustomTask('${l.id}')">Add</button>
+    </div>
+    ${doneT.length?`<div class="small muted" style="margin-top:6px">${doneT.length} completed</div>`:''}
+
+    <label style="margin-top:18px">Notes</label>
+    <div class="flex"><textarea id="noteBox" rows="2" placeholder="Log a call, objection, detail…" style="flex:1"></textarea></div>
+    <button class="btn btn-sm" style="margin-top:6px" onclick="addNote('${l.id}')">Add note</button>
+    <div style="margin-top:10px">
+      ${(l.notes||[]).map(n=>`<div class="note"><div class="ts">${new Date(n.ts).toLocaleString()}</div>${esc(n.text)}</div>`).join('')}
+    </div>`;
+  d.classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');}
+function drawerStage(id,stageId){
+  const l=state.leads.find(x=>x.id===id);if(!l)return;
+  setStage(l,stageId);save();render();openDrawer(id);
+}
+function addNote(id){
+  const l=state.leads.find(x=>x.id===id);if(!l)return;
+  const v=document.getElementById('noteBox').value.trim();if(!v)return;
+  l.notes.unshift({ts:Date.now(),text:v});save();openDrawer(id);
+}
+function logNote(id,text){
+  const l=state.leads.find(x=>x.id===id);if(!l)return;
+  l.notes=l.notes||[];l.notes.unshift({ts:Date.now(),text});save();
+}
+function addCustomTask(id){
+  const l=state.leads.find(x=>x.id===id);if(!l)return;
+  const note=document.getElementById('ct_note').value.trim();
+  const due=document.getElementById('ct_date').value||addDays(1);
+  if(!note){toast('Type the follow-up first');return;}
+  l.tasks.push({id:uid(),due,type:'call',note,done:false,auto:false});
+  save();openDrawer(id);render();
+}
+
+/* template picker (text / email actions) */
+function openPicker(leadId,kind){
+  const l=state.leads.find(x=>x.id===leadId);if(!l)return;
+  const list=document.getElementById('pickList');
+  const tpls=kind==='sms'?state.templates.sms:state.templates.email;
+  document.getElementById('pickTitle').textContent=kind==='sms'?'Send a text':'Send an email';
+  list.innerHTML=tpls.map(t=>{
+    const body=merge(t.text,l);
+    return `<div class="tpl"><div class="spread"><strong>${esc(t.name)}</strong>
+      <div class="flex">
+        <button class="btn btn-ghost btn-sm" onclick='copyText(${JSON.stringify(body)})'>Copy</button>
+        <button class="btn btn-sm" onclick='sendComm("${l.id}","${kind}","${t.id}")'>Open ${kind==='sms'?'Messages':'Email'}</button>
+      </div></div>
+      <pre>${esc(body)}</pre></div>`;
+  }).join('');
+  document.getElementById('pickModal').classList.add('open');
+}
+function sendComm(leadId,kind,tplId){
+  const l=state.leads.find(x=>x.id===leadId);if(!l)return;
+  const tpls=kind==='sms'?state.templates.sms:state.templates.email;
+  const t=tpls.find(x=>x.id===tplId);if(!t)return;
+  const body=merge(t.text,l);
+  logNote(leadId,(kind==='sms'?'Sent text: ':'Sent email: ')+t.name);
+  if(kind==='sms'){
+    copyText(body);
+    location.href='sms:'+(l.phone||'')+'?body='+encodeURIComponent(body);
+  }else{
+    const subj=merge(t.subject||'Hello {firstName}',l);
+    location.href='mailto:'+(l.email||'')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+  }
+  closeModal('pickModal');
+}
+
+/* ================= tasks view ================= */
+function renderTasks(m){
+  const today=todayStr();
+  const items=allTasks().filter(x=>!x.task.done).sort((a,b)=>a.task.due<b.task.due?-1:1);
+  const overdue=items.filter(x=>x.task.due<today);
+  const dueToday=items.filter(x=>x.task.due===today);
+  const upcoming=items.filter(x=>x.task.due>today);
+  const section=(title,arr,color)=>arr.length?`<div class="card">
+      <h2 style="font-size:1rem;margin-bottom:6px;color:${color}">${title} (${arr.length})</h2>
+      ${arr.map(x=>taskRow(x)).join('')}</div>`:'';
+  m.innerHTML=`<h1>Follow-ups</h1>
+    <div class="sub">Work top to bottom. Check off = done; new-stage moves reschedule automatically.</div>
+    ${section('Overdue',overdue,'var(--red)')}
+    ${section('Today',dueToday,'var(--gold-light)')}
+    ${section('Upcoming',upcoming.slice(0,40),'var(--muted)')}
+    ${items.length?'':'<div class="empty card">All clear! Add leads to generate follow-ups.</div>'}`;
+}
+
+/* ================= scripts ================= */
+let scriptsTab='scripts';
+function renderScripts(m){
+  const tabs=[['scripts','Call Scripts'],['rebuttals','Objections'],['sms','Text Templates'],['email','Email Templates']];
+  const items=state.templates[scriptsTab]||[];
+  m.innerHTML=`<h1>Scripts & Templates</h1>
+    <div class="sub">Merge fields: {firstName} {agentName} {agentPhone} {bookingLink}. Everything is editable.</div>
+    <div class="tabbar">${tabs.map(([id,lab])=>`<button class="${id===scriptsTab?'active':''}"
+      onclick="scriptsTab='${id}';render()">${lab}</button>`).join('')}</div>
+    ${items.map((t,i)=>`<div class="tpl">
+      <div class="spread"><strong>${esc(t.name)}</strong>
+        <div class="flex">
+          <button class="btn btn-ghost btn-sm" onclick='copyText(${JSON.stringify(merge(t.text,null))})'>Copy</button>
+          <button class="btn btn-ghost btn-sm" onclick="editTemplate('${scriptsTab}',${i})">Edit</button>
+          <button class="btn-danger btn btn-sm" onclick="delTemplate('${scriptsTab}',${i})">✕</button>
+        </div></div>
+      ${t.subject?`<div class="small muted" style="margin-top:6px">Subject: ${esc(t.subject)}</div>`:''}
+      <pre>${esc(t.text)}</pre></div>`).join('')}
+    <button class="btn btn-ghost" onclick="addTemplate('${scriptsTab}')">+ Add ${scriptsTab==='email'?'email':'item'}</button>`;
+}
+function editTemplate(kind,i){
+  const t=state.templates[kind][i];
+  const name=prompt('Name:',t.name);if(name===null)return;
+  let subject=t.subject;
+  if(kind==='email'){subject=prompt('Subject:',t.subject||'');if(subject===null)return;}
+  const text=prompt('Text:',t.text);if(text===null)return;
+  Object.assign(t,{name,text});if(kind==='email')t.subject=subject;
+  save();render();
+}
+function addTemplate(kind){
+  const name=prompt('Name for the new '+kind+' item:');if(!name)return;
+  const text=prompt('Text (use {firstName}, {agentName}, etc.):')||'';
+  const t={id:uid(),name,text};
+  if(kind==='email')t.subject=prompt('Subject:')||'';
+  state.templates[kind].push(t);save();render();
+}
+function delTemplate(kind,i){
+  if(!confirm('Delete this template?'))return;
+  state.templates[kind].splice(i,1);save();render();
+}
+
+/* ================= AI assistant ================= */
+let aiLeadId=null,aiBusy=false;
+function aiForLead(id){aiLeadId=id;view='ai';render();closeDrawer();}
+function renderAI(m){
+  const hasKey=!!state.settings.apiKey;
+  const leadOpts=state.leads.map(l=>`<option value="${l.id}" ${l.id===aiLeadId?'selected':''}>${esc(leadName(l))} — ${esc(stageLabel(l.stage))}</option>`).join('');
+  m.innerHTML=`<h1>AI Assistant</h1>
+    <div class="sub">Drafts personalized follow-ups and handles objections using each lead's notes and stage. Powered by Claude — you use your own API key, pay-per-use (fractions of a cent per draft).</div>
+    ${hasKey?'':`<div class="card" style="border-color:rgba(201,162,75,.5)">
+      <strong>One-time setup:</strong> <span class="small">get an API key at
+      <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a>, then paste it below (stored only in this browser).</span>
+      <div class="flex" style="margin-top:10px"><input id="aiKey" type="password" placeholder="sk-ant-..." style="flex:1">
+      <button class="btn" onclick="saveKey()">Save key</button></div></div>`}
+    <div class="card">
+      <div class="grid2">
+        <div><label>Lead</label><select id="aiLead">${leadOpts||'<option value="">— add a lead first —</option>'}</select></div>
+        <div><label>What do you need?</label><select id="aiGoal">
+          <option value="text">Follow-up text message</option>
+          <option value="email">Follow-up email</option>
+          <option value="revive">Revive a cold lead (text)</option>
+          <option value="objection">Handle an objection</option>
+          <option value="summary">Summarize this lead & suggest next move</option>
+          <option value="custom">Custom request</option>
+        </select></div>
+      </div>
+      <label>Extra context (objection they gave, details, tone…)</label>
+      <textarea id="aiExtra" rows="2" placeholder="e.g. She said it's too expensive and wants to wait until after the holidays"></textarea>
+      <div class="flex" style="margin-top:12px">
+        <button class="btn" id="aiGo" onclick="runAI()" ${hasKey?'':'disabled'}>✨ Generate</button>
+        <button class="btn btn-ghost" onclick="copyText(document.getElementById('aiOut').textContent)">Copy result</button>
+        <button class="btn btn-ghost" onclick="logAIToLead()">Save to lead notes</button>
+      </div>
+    </div>
+    <div class="ai-out" id="aiOut">${hasKey?'Pick a lead and hit Generate.':'Add your API key above to unlock the assistant.'}</div>`;
+  const sel=document.getElementById('aiLead');
+  if(sel)sel.addEventListener('change',()=>aiLeadId=sel.value);
+  if(!aiLeadId&&state.leads[0])aiLeadId=state.leads[0].id;
+}
+function saveKey(){
+  const k=document.getElementById('aiKey').value.trim();
+  if(!k){toast('Paste your key first');return;}
+  state.settings.apiKey=k;save();render();toast('Key saved (this browser only)');
+}
+function aiSystemPrompt(){
+  const s=state.settings;
+  return `You are the personal sales assistant for ${s.agentName||'a licensed life insurance agent'}${s.agentPhone?' (phone: '+s.agentPhone+')':''}. You help draft client communication and coaching for life insurance sales (IUL, term, whole life, final expense).
+Rules:
+- Be warm, human, and concise. Texts under 320 characters unless asked otherwise. No emojis unless the goal is casual.
+- Never guarantee returns, never say "tax-free" as an absolute promise — say "potentially tax-free" or "tax-advantaged" where accuracy matters.
+- Never invent policy details, rates, or health outcomes. No high-pressure or misleading language (stay TCPA/compliance friendly).
+- When drafting messages, output ONLY the message text ready to send — no preamble, no quotes, no explanations (unless the task is coaching/summary).
+${s.bookingLink?'- Booking link when useful: '+s.bookingLink:''}`;
+}
+function aiLeadContext(l){
+  if(!l)return 'No specific lead selected.';
+  const notes=(l.notes||[]).slice(0,6).map(n=>'- '+new Date(n.ts).toLocaleDateString()+': '+n.text).join('\n');
+  return `Lead: ${leadName(l)}${l.age?', age '+l.age:''}${l.st?', '+l.st:''}
+Stage: ${stageLabel(l.stage)} | Product interest: ${l.product||'unknown'} | Quoted premium: ${l.premium?'$'+l.premium+'/mo':'n/a'} | Source: ${l.source||'unknown'}
+Recent notes:\n${notes||'- (none)'}`;
+}
+async function runAI(){
+  if(aiBusy)return;
+  const key=state.settings.apiKey;
+  if(!key){toast('Add your API key first');return;}
+  const l=state.leads.find(x=>x.id===document.getElementById('aiLead').value);
+  const goal=document.getElementById('aiGoal').value;
+  const extra=document.getElementById('aiExtra').value.trim();
+  const goals={
+    text:'Draft a follow-up TEXT MESSAGE to this lead appropriate for their stage.',
+    email:'Draft a follow-up EMAIL (subject line + body) to this lead appropriate for their stage.',
+    revive:'This lead went cold. Draft a short, low-pressure revival TEXT that gives a reason to re-engage.',
+    objection:'The lead raised an objection (see extra context). Coach me: give the best rebuttal to say on the phone, then a short follow-up text version.',
+    summary:'Summarize this lead in 3 bullets and recommend the single best next move and when.',
+    custom:'Follow the extra-context instructions.',
+  };
+  const userMsg=aiLeadContext(l)+'\n\nTask: '+goals[goal]+(extra?'\n\nExtra context from the agent: '+extra:'');
+  const out=document.getElementById('aiOut');
+  aiBusy=true;out.innerHTML='<span class="spin"></span> Thinking…';
+  document.getElementById('aiGo').disabled=true;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'content-type':'application/json',
+        'x-api-key':key,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true',
+      },
+      body:JSON.stringify({
+        model:'claude-opus-4-8',
+        max_tokens:1500,
+        system:aiSystemPrompt(),
+        messages:[{role:'user',content:userMsg}],
+      }),
+    });
+    if(!res.ok){
+      const err=await res.json().catch(()=>({}));
+      const msg=err?.error?.message||('HTTP '+res.status);
+      out.textContent=res.status===401?'Your API key was rejected — double-check it in Settings.':'Error: '+msg;
+      return;
+    }
+    const data=await res.json();
+    if(data.stop_reason==='refusal'){out.textContent='The assistant declined this request. Try rephrasing.';return;}
+    out.textContent=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim()||'(empty response)';
+  }catch(e){
+    out.textContent='Network error: '+e.message;
+  }finally{
+    aiBusy=false;
+    const b=document.getElementById('aiGo');if(b)b.disabled=false;
+  }
+}
+function logAIToLead(){
+  const txt=document.getElementById('aiOut')?.textContent||'';
+  const l=state.leads.find(x=>x.id===aiLeadId);
+  if(!l||!txt||txt.startsWith('Pick a lead')){toast('Nothing to save');return;}
+  l.notes.unshift({ts:Date.now(),text:'AI draft:\n'+txt});save();toast('Saved to '+leadName(l));
+}
+
+/* ================= settings ================= */
+function renderSettings(m){
+  const s=state.settings;
+  m.innerHTML=`<h1>Settings</h1><div class="sub">Your profile powers the {merge fields} in every script and template.</div>
+    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:4px">Profile</h2>
+      <div class="grid2">
+        <div><label>Your name</label><input id="set_name" value="${esc(s.agentName)}" placeholder="Jess Smith"></div>
+        <div><label>Your phone</label><input id="set_phone" value="${esc(s.agentPhone)}" placeholder="5551234567"></div>
+      </div>
+      <label>Booking / calculator link</label>
+      <input id="set_link" value="${esc(s.bookingLink)}" placeholder="https://calendly.com/you or your calculator page URL">
+      <label>Anthropic API key (for AI Assistant)</label>
+      <input id="set_key" type="password" value="${esc(s.apiKey)}" placeholder="sk-ant-...">
+      <button class="btn" style="margin-top:14px" onclick="saveSettings()">Save settings</button>
+    </div>
+    <div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px">Backup & data</h2>
+      <div class="small muted" style="margin-bottom:10px">Everything is stored in this browser only. Export a backup regularly — clearing browser data erases it.</div>
+      <div class="flex">
+        <button class="btn btn-ghost" onclick="exportJSON()">⬇ Export backup (JSON)</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">⬆ Import backup</button>
+        <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export leads (CSV)</button>
+        <button class="btn-danger btn" onclick="resetAll()">Reset everything</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(this)">
+    </div>`;
+}
+function saveSettings(){
+  state.settings.agentName=document.getElementById('set_name').value.trim();
+  state.settings.agentPhone=document.getElementById('set_phone').value.trim();
+  state.settings.bookingLink=document.getElementById('set_link').value.trim();
+  state.settings.apiKey=document.getElementById('set_key').value.trim();
+  save();toast('Settings saved');
+}
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='agentos-backup-'+todayStr()+'.json';a.click();
+}
+function importJSON(input){
+  const f=input.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const data=JSON.parse(r.result);
+    if(!data.leads||!data.settings)throw new Error('Not an Agent OS backup');
+    state=data;save();render();toast('Backup restored');
+  }catch(e){toast('Import failed: '+e.message);}};
+  r.readAsText(f);
+}
+function exportCSV(){
+  const rows=[['First','Last','Phone','Email','Age','State','Stage','Product','Premium','Source','Created']];
+  state.leads.forEach(l=>rows.push([l.first,l.last||'',l.phone||'',l.email||'',l.age||'',l.st||'',
+    stageLabel(l.stage),l.product||'',l.premium||'',l.source||'',new Date(l.created).toLocaleDateString()]));
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replaceAll('"','""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='agentos-leads-'+todayStr()+'.csv';a.click();
+}
+function resetAll(){
+  if(!confirm('This wipes ALL leads, notes, and settings from this browser. Export a backup first. Continue?'))return;
+  localStorage.removeItem(LS_KEY);state=load();render();
+}
+
+render();
+</script>
+</body>
+</html>
